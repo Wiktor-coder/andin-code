@@ -1,6 +1,7 @@
 package ru.netology.nmedia.viewmodel
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.*
 import ru.netology.nmedia.dto.Post
 import ru.netology.nmedia.model.FeedModel
@@ -48,10 +49,18 @@ class PostViewModel(application: Application) : AndroidViewModel(application) {
 
     fun save() {
         edited.value?.let {
-            thread {
-                repository.save(it)
-                _postCreated.postValue(Unit)
-            }
+            repository.save(it, object : PostRepository.SaveCallback {
+                override fun onSuccess() {
+                    _postCreated.postValue(Unit)
+                    edited.postValue(empty)
+                }
+
+                override fun onError(e: Exception) {
+                    Log.d( "1","ERROR SAVE")
+                    edited.postValue(empty)
+                }
+
+            })
         }
         edited.value = empty
     }
@@ -69,7 +78,16 @@ class PostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun likeById(id: Long) {
-        thread { repository.likeById(id) }
+        repository.likeById(id, object : PostRepository.LikeCallback{
+            override fun onSuccess() {
+                loadPosts()
+            }
+
+            override fun onError(e: Exception) {
+                Log.d("2", "ERROR LIKE")
+            }
+
+        })
     }
 
     fun removeById(id: Long) {
@@ -81,11 +99,15 @@ class PostViewModel(application: Application) : AndroidViewModel(application) {
                     .filter { it.id != id }
                 )
             )
-            try {
-                repository.removeById(id)
-            } catch (e: IOException) {
-                _data.postValue(_data.value?.copy(posts = old))
-            }
+                repository.removeById(id, object : PostRepository.RemoveCallback {
+                    override fun onSuccess() {
+                        // успешно удалено ничего не делаем
+                    }
+
+                    override fun onError(e: Exception) {
+                        _data.postValue(_data.value?.copy(posts = old))
+                    }
+                })
         }
     }
 }
