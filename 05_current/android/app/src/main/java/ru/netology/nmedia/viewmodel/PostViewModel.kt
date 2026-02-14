@@ -91,23 +91,20 @@ class PostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun removeById(id: Long) {
-        thread {
-            // Оптимистичная модель
-            val old = _data.value?.posts.orEmpty()
-            _data.postValue(
-                _data.value?.copy(posts = _data.value?.posts.orEmpty()
-                    .filter { it.id != id }
-                )
-            )
-                repository.removeById(id, object : PostRepository.RemoveCallback {
-                    override fun onSuccess() {
-                        // успешно удалено ничего не делаем
-                    }
+        val oldPosts = _data.value?.posts.orEmpty()
+        _data.postValue(
+            _data.value?.copy(posts = _data.value?.posts.orEmpty()
+                .filter { it.id != id })
+        )
+        repository.removeById(id, object : PostRepository.RemoveCallback {
+            override fun onSuccess() {
 
-                    override fun onError(e: Exception) {
-                        _data.postValue(_data.value?.copy(posts = old))
-                    }
-                })
-        }
+            }
+
+            override fun onError(e: Exception) {
+                _data.postValue(_data.value?.copy(posts = oldPosts))
+            }
+
+        })
     }
 }
