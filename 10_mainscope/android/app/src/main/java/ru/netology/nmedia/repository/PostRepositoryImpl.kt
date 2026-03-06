@@ -48,10 +48,81 @@ class PostRepositoryImpl(private val dao: PostDao) : PostRepository {
     }
 
     override suspend fun removeById(id: Long) {
-        TODO("Not yet implemented")
+        dao.removeById(id)
+
+        try {
+            val response = PostsApi.service.removeById(id)
+            if (!response.isSuccessful) {
+                throw ApiError(response.code(), response.message())
+            }
+        } catch (e: IOException) {
+            throw NetworkError
+        } catch (e: Exception) {
+            throw UnknownError
+        }
     }
 
     override suspend fun likeById(id: Long) {
-        TODO("Not yet implemented")
+        try {
+            val post = dao.getById(id)
+
+            if (post != null && !post.likedByMe) {
+                val updatedPost = post.copy(
+                    likedByMe = true,
+                    likes = post.likes + 1
+                )
+                dao.insert(updatedPost)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+
+        try {
+            val response = PostsApi.service.likeById(id)
+
+            if (!response.isSuccessful) {
+                throw ApiError(response.code(), response.message())
+            }
+            // можно синхронизировать данные с ответом сервера
+            val body = response.body() ?: throw ApiError(response.code(), "Empty body")
+            dao.insert(PostEntity.fromDto(body))
+
+        } catch (e: IOException) {
+            throw NetworkError
+        } catch (e: Exception) {
+            throw UnknownError
+        }
+    }
+
+    override suspend fun dislikeById(id: Long) {
+        // Локальное обновлени
+        try {
+            val post = dao.getById(id)
+
+            if (post != null && post.likedByMe) {
+                val updatePost = post.copy(
+                    likedByMe = false,
+                    likes = maxOf(0, post.likes - 1)
+                )
+                dao.insert(updatePost)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+
+        // Запрос к API (DELETE)
+        try {
+            val response = PostsApi.service.dislikeById(id)
+            if (!response.isSuccessful) {
+                throw ApiError(response.code(), response.message())
+            }
+            // Сохроняем ответ сервера
+            val body = response.body() ?: throw ApiError(response.code(), "Empty body")
+            dao.insert(PostEntity.fromDto(body))
+        } catch (e: IOException) {
+            throw NetworkError
+        } catch (e: Exception) {
+            throw UnknownError
+        }
     }
 }

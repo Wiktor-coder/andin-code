@@ -21,6 +21,15 @@ class FeedFragment : Fragment() {
 
     private val viewModel: PostViewModel by activityViewModels()
 
+    // Выносим показ Snackbar в отдельную функцию, чтобы не дублировать код
+    private fun showRetrySnackbar() {
+        Snackbar.make(requireView(), R.string.error_operation, Snackbar.LENGTH_INDEFINITE)
+            .setAction(R.string.retry) {
+                viewModel.retryPendingAction()
+            }
+            .show()
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -34,7 +43,12 @@ class FeedFragment : Fragment() {
             }
 
             override fun onLike(post: Post) {
-                viewModel.likeById(post.id)
+                if (post.likedByMe) {
+                    viewModel.dislikeById(post.id)
+                } else {
+                    viewModel.likeById(post.id)
+                }
+
             }
 
             override fun onRemove(post: Post) {
@@ -66,6 +80,17 @@ class FeedFragment : Fragment() {
         viewModel.data.observe(viewLifecycleOwner) { state ->
             adapter.submitList(state.posts)
             binding.emptyText.isVisible = state.empty
+        }
+
+        viewModel.pendingLikeId.observe(viewLifecycleOwner) { id ->
+            if (id != null) showRetrySnackbar()
+        }
+        viewModel.pendingRemoveId.observe(viewLifecycleOwner) { id ->
+            if (id != null) showRetrySnackbar()
+        }
+
+        viewModel.pendingDislikeId.observe(viewLifecycleOwner) { id ->
+            if (id != null) showRetrySnackbar()
         }
 
         binding.swiperefresh.setOnRefreshListener {

@@ -35,6 +35,13 @@ class PostViewModel(application: Application) : AndroidViewModel(application) {
     private val _postCreated = SingleLiveEvent<Unit>()
     val postCreated: LiveData<Unit>
         get() = _postCreated
+    private val _pendingLikeId = MutableLiveData<Long?>()
+    val pendingLikeId: LiveData<Long?> = _pendingLikeId
+    private val _pendingDislikeId = MutableLiveData<Long?>()
+    val pendingDislikeId: LiveData<Long?> = _pendingDislikeId
+
+    private val _pendingRemoveId = MutableLiveData<Long?>()
+    val pendingRemoveId: LiveData<Long?> = _pendingRemoveId
 
     init {
         loadPosts()
@@ -88,10 +95,53 @@ class PostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun likeById(id: Long) {
-        TODO()
+        viewModelScope.launch {
+            try {
+                repository.likeById(id)
+                _pendingLikeId.value = null
+            } catch (e: Exception) {
+                _dataState.value = FeedModelState(error = true)
+                _pendingLikeId.value = id
+            }
+        }
+    }
+
+    fun dislikeById(id: Long) {
+        viewModelScope.launch {
+            try {
+                repository.dislikeById(id)
+                _pendingRemoveId.value = null
+            }catch (e: Exception) {
+                _dataState.value = FeedModelState(error = true)
+                _pendingDislikeId.value = id
+            }
+        }
     }
 
     fun removeById(id: Long) {
-        TODO()
+        viewModelScope.launch {
+            try {
+                repository.removeById(id)
+                _pendingRemoveId.value = null
+            } catch (e: Exception) {
+                _dataState.value = FeedModelState(error = true)
+                _pendingRemoveId.value = id
+            }
+        }
+    }
+
+    fun retryPendingAction() {
+        _pendingLikeId.value?.let { id ->
+            _pendingLikeId.value = null
+            likeById(id)
+        }
+        _pendingDislikeId.value?.let { id->
+            _pendingDislikeId.value = null
+            dislikeById(id)
+        }
+        _pendingRemoveId.value?.let { id ->
+            _pendingRemoveId.value = null
+            removeById(id)
+        }
     }
 }

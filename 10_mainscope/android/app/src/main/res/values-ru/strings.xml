@@ -19,6 +19,8 @@
     <string name="save">Сохранить</string>
     <string name="google_play_unavailable">Google Api Недоступно</string>
     <string name="notification_user_liked">%1$s поставил лайк посту %2$s</string>
+    <string name="error_operation">Не удалось выполнить операцию</string>
+    <string name="retry">Повторить</string>
     <string name="channel_remote_name">Уведомления с сервера</string>
     <string name="channel_remote_description">Уведомления с удалённого сервера</string>
 </resources>
