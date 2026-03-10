@@ -70,6 +70,20 @@
             app:barrierDirection="bottom"
             app:constraint_referenced_ids="avatar,published,menu" />
 
+        <ImageView
+            android:id="@+id/syncStatusIcon"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="8dp"
+            android:visibility="gone"
+            android:src="@drawable/outline_clock_arrow_up_24"
+            android:elevation="4dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:tint="@android:color/holo_red_dark"
+            tools:src="@drawable/outline_clock_arrow_up_24"
+            tools:visibility="visible" />
+
         <TextView
             android:id="@+id/content"
             android:layout_width="0dp"

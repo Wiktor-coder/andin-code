@@ -6,7 +6,7 @@ import ru.netology.nmedia.dto.Post
 
 @Entity
 data class PostEntity(
-    @PrimaryKey(autoGenerate = true)
+    @PrimaryKey//(autoGenerate = true)
     val id: Long,
     val author: String,
     val authorAvatar: String,
@@ -14,14 +14,40 @@ data class PostEntity(
     val published: String,
     val likedByMe: Boolean,
     val likes: Int = 0,
+    val isPending: Boolean = false,
+    val serverId: Long? = null,
+    val syncStatus: SyncStatus = SyncStatus.SYNCED
 ) {
-    fun toDto() = Post(id, author, authorAvatar, content, published, likedByMe, likes)
+    fun toDto() = Post(
+        id = id,
+        content = content,
+        author = author,
+        authorAvatar = authorAvatar,
+        published = published,
+        likedByMe = likedByMe,
+        likes = likes,
+        syncStatus = syncStatus
+    )
 
     companion object {
-        fun fromDto(dto: Post) =
-            PostEntity(dto.id, dto.author, dto.authorAvatar, dto.content, dto.published, dto.likedByMe, dto.likes)
-
+        fun fromDto(dto: Post) = PostEntity(
+            id = dto.id,
+            author = dto.author,
+            authorAvatar = dto.authorAvatar,
+            content = dto.content,
+            published = dto.published,
+            likedByMe = dto.likedByMe,
+            likes = dto.likes,
+            isPending = false,
+            serverId = dto.id,
+            syncStatus = SyncStatus.SYNCED
+        )
     }
+}
+enum class SyncStatus {
+    SYNCED,
+    PENDING,
+    ERROR,
 }
 
 fun List<PostEntity>.toDto(): List<Post> = map(PostEntity::toDto)

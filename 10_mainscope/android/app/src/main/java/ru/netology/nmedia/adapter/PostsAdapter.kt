@@ -1,8 +1,11 @@
 package ru.netology.nmedia.adapter
 
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.PopupMenu
+import android.widget.Toast
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -10,6 +13,7 @@ import ru.netology.nmedia.BuildConfig
 import ru.netology.nmedia.R
 import ru.netology.nmedia.databinding.CardPostBinding
 import ru.netology.nmedia.dto.Post
+import ru.netology.nmedia.entity.SyncStatus
 import ru.netology.nmedia.view.loadCircleCrop
 
 interface OnInteractionListener {
@@ -22,6 +26,8 @@ interface OnInteractionListener {
 class PostsAdapter(
     private val onInteractionListener: OnInteractionListener,
 ) : ListAdapter<Post, PostViewHolder>(PostDiffCallback()) {
+
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PostViewHolder {
         val binding = CardPostBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         return PostViewHolder(binding, onInteractionListener)
@@ -39,6 +45,9 @@ class PostViewHolder(
 ) : RecyclerView.ViewHolder(binding.root) {
 
     fun bind(post: Post) {
+        Log.d("PostAdapter", "Binding post id=${post.id}, syncStatus=${post.syncStatus}")
+//        binding.syncStatusIcon.isVisible = true
+
         binding.apply {
             author.text = post.author
             published.text = post.published
@@ -56,6 +65,7 @@ class PostViewHolder(
                                 onInteractionListener.onRemove(post)
                                 true
                             }
+
                             R.id.edit -> {
                                 onInteractionListener.onEdit(post)
                                 true
@@ -74,6 +84,47 @@ class PostViewHolder(
             share.setOnClickListener {
                 onInteractionListener.onShare(post)
             }
+
+            when (post.syncStatus) {
+                SyncStatus.PENDING -> {
+                    syncStatusIcon.setImageResource(R.drawable.outline_clock_arrow_up_24)
+                    syncStatusIcon.isVisible = true
+                }
+
+                SyncStatus.ERROR -> {
+                    syncStatusIcon.setImageResource(R.drawable.outline_clock_arrow_up_24)
+                    syncStatusIcon.isVisible = true
+                    blockInteraction(false,post.syncStatus)
+                }
+
+                SyncStatus.SYNCED -> {
+                    syncStatusIcon.isVisible = false
+                }
+            }
+        }
+    }
+    private fun CardPostBinding.blockInteraction(blocked: Boolean, syncStatus: SyncStatus) {
+        val alpha = if (blocked) 0.5f else 1.0f
+
+        like.isEnabled = !blocked
+        like.alpha = alpha
+
+        menu.isEnabled = !blocked
+        menu.alpha = alpha
+
+        if (blocked) {
+            root.setOnClickListener {
+                Toast.makeText(
+                    it.context,
+                    if (syncStatus == SyncStatus.PENDING)
+                        R.string.hint_wait_sync
+                    else
+                        R.string.hint_sync_error,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        } else {
+            root.setOnClickListener(null)
         }
     }
 }

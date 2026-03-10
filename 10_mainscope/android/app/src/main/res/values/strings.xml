@@ -22,4 +22,6 @@
     <string name="error_operation">Не удалось выполнить операцию</string>
     <string name="retry">Повторить</string>
     <string name="channel_remote_description">Notifications from remote server</string>
+    <string name="hint_wait_sync">подождите немного</string>
+    <string name="hint_sync_error">Ошибка синхронизации. Попробуйте позже</string>
 </resources>

@@ -2,6 +2,7 @@ package ru.netology.nmedia.activity
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -23,7 +24,11 @@ class FeedFragment : Fragment() {
 
     // Выносим показ Snackbar в отдельную функцию, чтобы не дублировать код
     private fun showRetrySnackbar() {
-        Snackbar.make(requireView(), R.string.error_operation, Snackbar.LENGTH_INDEFINITE)
+        Snackbar.make(
+            requireView(),
+            R.string.error_operation,
+            Snackbar.LENGTH_INDEFINITE
+        )
             .setAction(R.string.retry) {
                 viewModel.retryPendingAction()
             }
@@ -77,21 +82,23 @@ class FeedFragment : Fragment() {
                     .show()
             }
         }
+        // Наблюдаем за списком постов
         viewModel.data.observe(viewLifecycleOwner) { state ->
             adapter.submitList(state.posts)
             binding.emptyText.isVisible = state.empty
         }
 
-        viewModel.pendingLikeId.observe(viewLifecycleOwner) { id ->
-            if (id != null) showRetrySnackbar()
-        }
+//        viewModel.pendingLikeId.observe(viewLifecycleOwner) { id ->
+//            if (id != null) showRetrySnackbar()
+//        }
+        // Наблюдаем только за операциями, требующими retry
         viewModel.pendingRemoveId.observe(viewLifecycleOwner) { id ->
             if (id != null) showRetrySnackbar()
         }
 
-        viewModel.pendingDislikeId.observe(viewLifecycleOwner) { id ->
-            if (id != null) showRetrySnackbar()
-        }
+//        viewModel.pendingDislikeId.observe(viewLifecycleOwner) { id ->
+//            if (id != null) showRetrySnackbar()
+//        }
 
         binding.swiperefresh.setOnRefreshListener {
             viewModel.refreshPosts()

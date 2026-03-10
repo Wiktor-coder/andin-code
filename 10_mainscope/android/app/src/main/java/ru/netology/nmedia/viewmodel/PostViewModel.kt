@@ -35,13 +35,15 @@ class PostViewModel(application: Application) : AndroidViewModel(application) {
     private val _postCreated = SingleLiveEvent<Unit>()
     val postCreated: LiveData<Unit>
         get() = _postCreated
-    private val _pendingLikeId = MutableLiveData<Long?>()
-    val pendingLikeId: LiveData<Long?> = _pendingLikeId
-    private val _pendingDislikeId = MutableLiveData<Long?>()
-    val pendingDislikeId: LiveData<Long?> = _pendingDislikeId
+//    private val _pendingLikeId = MutableLiveData<Long?>()
+//    val pendingLikeId: LiveData<Long?> = _pendingLikeId
+//    private val _pendingDislikeId = MutableLiveData<Long?>()
+//    val pendingDislikeId: LiveData<Long?> = _pendingDislikeId
 
     private val _pendingRemoveId = MutableLiveData<Long?>()
     val pendingRemoveId: LiveData<Long?> = _pendingRemoveId
+    private val _pendingSaveId = MutableLiveData<Long?>()
+    val pendingSaveId: LiveData<Long?> = _pendingSaveId
 
     init {
         loadPosts()
@@ -68,14 +70,17 @@ class PostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun save() {
-        edited.value?.let {
-            _postCreated.value = Unit
+        edited.value?.let { post ->
             viewModelScope.launch {
                 try {
-                    repository.save(it)
-                    _dataState.value = FeedModelState()
+                    repository.save(post)
+                    _pendingSaveId.value = null
+                    _postCreated.value = Unit
                 } catch (e: Exception) {
                     _dataState.value = FeedModelState(error = true)
+                    if (post.id <= 0) {
+                        _pendingSaveId.value = post.id//.takeIf { it <= 0 }
+                    }
                 }
             }
         }
@@ -88,9 +93,7 @@ class PostViewModel(application: Application) : AndroidViewModel(application) {
 
     fun changeContent(content: String) {
         val text = content.trim()
-        if (edited.value?.content == text) {
-            return
-        }
+        if (edited.value?.content == text) return
         edited.value = edited.value?.copy(content = text)
     }
 
@@ -98,10 +101,10 @@ class PostViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 repository.likeById(id)
-                _pendingLikeId.value = null
+//                _pendingLikeId.value = null
             } catch (e: Exception) {
                 _dataState.value = FeedModelState(error = true)
-                _pendingLikeId.value = id
+//                _pendingLikeId.value = id
             }
         }
     }
@@ -110,10 +113,10 @@ class PostViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 repository.dislikeById(id)
-                _pendingRemoveId.value = null
-            }catch (e: Exception) {
+//                _pendingDislikeId.value = null
+            } catch (e: Exception) {
                 _dataState.value = FeedModelState(error = true)
-                _pendingDislikeId.value = id
+//                _pendingDislikeId.value = id
             }
         }
     }
@@ -131,17 +134,39 @@ class PostViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun retryPendingAction() {
-        _pendingLikeId.value?.let { id ->
-            _pendingLikeId.value = null
-            likeById(id)
-        }
-        _pendingDislikeId.value?.let { id->
-            _pendingDislikeId.value = null
-            dislikeById(id)
-        }
+//        _pendingLikeId.value?.let { id ->
+//            _pendingLikeId.value = null
+//            likeById(id)
+//        }
+//        _pendingDislikeId.value?.let { id ->
+//            _pendingDislikeId.value = null
+//            dislikeById(id)
+//        }
         _pendingRemoveId.value?.let { id ->
             _pendingRemoveId.value = null
             removeById(id)
+        }
+        _pendingSaveId.value?.let { localId ->
+            _pendingSaveId.value = null
+            viewModelScope.launch {
+                try {
+                    // получаем пост из БД
+                    val entity = repository.getPostById(localId)
+                    if (entity != null) {
+                        repository.save(entity.toDto())
+
+                    }
+                } catch (e: Exception) {
+                    _dataState.value = FeedModelState(error = true)
+                    _pendingSaveId.value = localId
+                }
+            }
+        }
+    }
+    // Опционально: метод для очистки старых pending-постов
+    fun clearPendingPosts() {
+        viewModelScope.launch {
+            // Можно добавить метод в репозиторий для очистки старых/ошибочных постов
         }
     }
 }
