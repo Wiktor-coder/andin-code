@@ -4,8 +4,6 @@ import android.app.Application
 import androidx.lifecycle.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import ru.netology.nmedia.db.AppDb
@@ -15,7 +13,6 @@ import ru.netology.nmedia.model.FeedModelState
 import ru.netology.nmedia.repository.PostRepository
 import ru.netology.nmedia.repository.PostRepositoryImpl
 import ru.netology.nmedia.util.SingleLiveEvent
-import kotlin.coroutines.EmptyCoroutineContext
 
 private val empty = Post(
     id = 0,
@@ -40,19 +37,36 @@ class PostViewModel(application: Application) : AndroidViewModel(application) {
     val dataState: LiveData<FeedModelState>
         get() = _dataState
 
-    val newerCount: LiveData<Int> = data.switchMap {
-        repository.getNewerCount(it.posts.firstOrNull()?.id ?: 0L)
-            .catch { e -> e.printStackTrace() }
-            .asLiveData(Dispatchers.Default)
-    }
+    // Количество новых постов для отображения в плашке
+    private val _newPostsCount = MutableLiveData<Int>()
+    val newPostsCount: LiveData<Int> = _newPostsCount
 
-    private val edited = MutableLiveData(empty)
+    // Сигнал для прокрутки вверх
+    private val _scrollToTop = SingleLiveEvent<Unit>()
+    val scrollToTop: LiveData<Unit> = _scrollToTop
+
+    private val _showBanner = MutableLiveData<Boolean>()
+    val showBanner: LiveData<Boolean> = _showBanner
+
+    private val edited = MutableLiveData<Post>()
     private val _postCreated = SingleLiveEvent<Unit>()
     val postCreated: LiveData<Unit>
         get() = _postCreated
 
     init {
         loadPosts()
+        startNewPostsMonitoring()
+    }
+
+    private fun startNewPostsMonitoring() {
+        viewModelScope.launch {
+            repository.getNewPostsCount()
+                .catch { e -> e.printStackTrace() }
+                .collect { count ->
+                    _newPostsCount.value = count
+                    _showBanner.value = count > 0
+                }
+        }
     }
 
     fun loadPosts() = viewModelScope.launch {
@@ -75,6 +89,14 @@ class PostViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun onNewPostsBannerClick() {
+        viewModelScope.launch {
+            repository.showAllNewPosts()
+            _newPostsCount.value = 0
+            _showBanner.value = false
+            _scrollToTop.value = Unit  // Сигнал для прокрутки вверх
+        }
+    }
     fun save() {
         edited.value?.let {
             _postCreated.value = Unit

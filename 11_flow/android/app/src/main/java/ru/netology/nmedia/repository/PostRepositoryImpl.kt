@@ -37,21 +37,66 @@ class PostRepositoryImpl(private val dao: PostDao) : PostRepository {
         }
     }
 
-    override fun getNewerCount(id: Long): Flow<Int> = flow {
-        while (true) {
-            delay(10_000L)
-            val response = PostsApi.service.getNewer(id)
+    override suspend fun getNewerPosts() {
+        try {
+            val maxVisibleId = dao.getMaxVisibleId()
+
+            // запрашиваем только новые посты
+            val response = PostsApi.service.getNewer(maxVisibleId)
             if (!response.isSuccessful) {
                 throw ApiError(response.code(), response.message())
             }
-
             val body = response.body() ?: throw ApiError(response.code(), response.message())
-            dao.insert(body.toEntity())
-            emit(body.size)
+            // фильтруем посты
+            val newPosts = body.filter { post ->
+                dao.exists(post.id) == 0
+            }
+
+            if (newPosts.isNotEmpty()) {
+                // Вставляем новые посты
+                dao.insert(newPosts.map { post ->
+                    PostEntity(
+                        id = post.id,
+                        author = post.author,
+                        authorAvatar = post.authorAvatar,
+                        content = post.content,
+                        published = post.published,
+                        likedByMe = post.likedByMe,
+                        likes = post.likes,
+                        isVisible = false
+                    )
+                })
+            }
+        } catch (e: IOException) {
+            throw NetworkError
+        } catch (e: Exception) {
+            throw UnknownError
+        }
+    }
+
+    override fun getNewPostsCount(): Flow<Int> = flow {
+        while (true) {
+            delay(10_000L)
+
+            // Сначала запрашиваем новые посты с сервера
+            try {
+                getNewerPosts()
+            } catch (e: Exception) {
+                // Логируем ошибку, но не прерываем flow
+                e.printStackTrace()
+            }
+
+            // Затем получаем количество невидимых постов из БД
+            val count = dao.getNewPostsCount()
+            emit(count)
         }
     }
         .catch { e -> throw AppError.from(e) }
         .flowOn(Dispatchers.Default)
+
+    override suspend fun showAllNewPosts() {
+        dao.showAllNewPosts()
+    }
 
     override suspend fun save(post: Post) {
         try {

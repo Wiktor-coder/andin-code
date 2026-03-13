@@ -6,7 +6,9 @@ import ru.netology.nmedia.dto.Post
 interface PostRepository {
     val data: Flow<List<Post>>
     suspend fun getAll()
-    fun getNewerCount(id: Long): Flow<Int>
+    suspend fun getNewerPosts()
+    fun getNewPostsCount(): Flow<Int>
+    suspend fun showAllNewPosts()
     suspend fun save(post: Post)
     suspend fun removeById(id: Long)
     suspend fun likeById(id: Long)
